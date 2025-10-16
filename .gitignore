@@ -1,0 +1,9 @@
+./pycache/
+.env
+.venv/
+__pycache__/
+venv/
+node_modules/
+.DS_Store
+.python-version
+*.pyc
