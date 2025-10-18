@@ -12,18 +12,6 @@ const endpointMapping = {
     'HubSpot': 'hubspot',
 };
 
-const cookieMapping = {
-    'Notion': 'notion_jwt',
-    'Airtable': 'airtable_jwt',
-    'HubSpot': 'hubspot_jwt',
-};
-
-function getCookie(name) {
-    const match = document.cookie.match(new RegExp('(?:^|; )' + name.replace(/([.$?*|{}()[]\\\/+^])/g, '\\$1') + '=([^;]*)'));
-    return match ? decodeURIComponent(match[1]) : null;
-}
-
-
 export const DataForm = ({ integrationType, credentials }) => {
     const [loadedData, setLoadedData] = useState(null);
     const endpoint = endpointMapping[integrationType];
@@ -31,14 +19,20 @@ export const DataForm = ({ integrationType, credentials }) => {
     const handleLoad = async () => {
         try {
             const formData = new FormData();
-            const jwtFromCookie = getCookie(cookieMapping[integrationType]);
-            //formData.append('credentials', JSON.stringify(credentials));
-            const response = await axios.post(`http://localhost:8000/integrations/${endpoint}/load`,null, {
-                withCredentials: true  // <--- browser will send httpOnly cookie automatically
-            });
-            const data = response.data;
-            setLoadedData(JSON.stringify(data, null, 2));
-            console.log("Received data:", data);
+            formData.append('credentials', JSON.stringify(credentials));
+            if (endpointMapping[integrationType] === 'hubspot') {
+                const response = await axios.post(`http://localhost:8000/integrations/${endpoint}/load`, null, {
+                    withCredentials: true  // <--- browser will send httpOnly cookie automatically
+                });
+                const data = response.data;
+                setLoadedData(JSON.stringify(data, null, 2));
+                console.log("Received data:", data);
+            } else {
+                const response = await axios.post(`http://localhost:8000/integrations/${endpoint}/load`, formData);
+                const data = response.data;
+                setLoadedData(JSON.stringify(data, null, 2));
+                console.log("Received data:", data);
+            }
         } catch (e) {
             alert(e?.response?.data?.detail);
         }

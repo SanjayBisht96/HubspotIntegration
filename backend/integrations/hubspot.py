@@ -8,6 +8,7 @@ from fastapi.responses import HTMLResponse
 from settings import settings
 import httpx
 from fastapi import Request, HTTPException
+from integrations.integration_item import IntegrationItem
 
 from redis_client import add_key_value_redis, get_value_redis, delete_key_redis
 from jose import jwt
@@ -169,11 +170,15 @@ async def create_integration_item_metadata_object(response_json):
     Minimal metadata object builder for HubSpot integration.
     Adjust keys/structure to match your IntegrationItem model if needed.
     """
-    return {
-        "provider": "hubspot",
-        "connected": True,
-        "raw": response_json,
-    }
+    integration_item_metadata = IntegrationItem(
+        id=response_json.get('id', None),
+        name=response_json.get('properties', {}).get('name', None),
+        creation_time=response_json.get('created_at', None),
+        last_modified_time=response_json.get('updated_at', None),
+        type='Company Info',
+    )
+
+    return integration_item_metadata
 
 async def get_items_hubspot(request: Request):
 
@@ -222,5 +227,10 @@ async def get_items_hubspot(request: Request):
     print("HubSpot API response status:", resp.status_code)
     if resp.status_code != 200:
         return []
-    print("HubSpot API response data:", resp.json())
-    return resp.json()
+    list_of_integration_item_metadata = []
+    for item in resp.json().get("results", []):
+        integration_item = await create_integration_item_metadata_object(item)
+        list_of_integration_item_metadata.append(integration_item)
+
+    print(f'list_of_integration_item_metadata: {list_of_integration_item_metadata}')
+    return list_of_integration_item_metadata
