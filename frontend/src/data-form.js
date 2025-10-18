@@ -9,6 +9,7 @@ import axios from 'axios';
 const endpointMapping = {
     'Notion': 'notion',
     'Airtable': 'airtable',
+    'HubSpot': 'hubspot',
 };
 
 export const DataForm = ({ integrationType, credentials }) => {
@@ -19,9 +20,19 @@ export const DataForm = ({ integrationType, credentials }) => {
         try {
             const formData = new FormData();
             formData.append('credentials', JSON.stringify(credentials));
-            const response = await axios.post(`http://localhost:8000/integrations/${endpoint}/load`, formData);
-            const data = response.data;
-            setLoadedData(data);
+            if (endpointMapping[integrationType] === 'hubspot') {
+                const response = await axios.post(`http://localhost:8000/integrations/${endpoint}/load`, null, {
+                    withCredentials: true  // <--- browser will send httpOnly cookie automatically
+                });
+                const data = response.data;
+                setLoadedData(JSON.stringify(data, null, 2));
+                console.log("Received data:", data);
+            } else {
+                const response = await axios.post(`http://localhost:8000/integrations/${endpoint}/load`, formData);
+                const data = response.data;
+                setLoadedData(JSON.stringify(data, null, 2));
+                console.log("Received data:", data);
+            }
         } catch (e) {
             alert(e?.response?.data?.detail);
         }
@@ -33,9 +44,15 @@ export const DataForm = ({ integrationType, credentials }) => {
                 <TextField
                     label="Loaded Data"
                     value={loadedData || ''}
-                    sx={{mt: 2}}
+                    sx={{ mt: 2 }}
                     InputLabelProps={{ shrink: true }}
                     disabled
+                    multiline
+                    minRows={12}
+                    maxRows={30}
+                    fullWidth
+                    variant="outlined"
+                    inputProps={{ style: { fontFamily: 'monospace', whiteSpace: 'pre-wrap' } }}
                 />
                 <Button
                     onClick={handleLoad}

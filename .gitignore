@@ -7,3 +7,5 @@ node_modules/
 .DS_Store
 .python-version
 *.pyc
+dump.rdb
+*.sqlite3
